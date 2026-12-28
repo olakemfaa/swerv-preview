@@ -62,15 +62,3 @@ export function hero(root) {
   h.ready.then(() => { if (calm()) { played = true; h.open = 1; root.classList.add('done'); idle = 999; } kick(); }).catch(() => root.classList.add('flat'));
   return { info: () => ({ played, open: h.open, on, w: h.w, h: h.h }), end() { stop = true; removeEventListener('resize', rs); h.end(); } };
 }
-
-// The road: the line he cuts runs from New Brunswick to the visitor's town, then he drives it
-export function road(root, bearing) {
-  const cv = root.querySelector('canvas'), h = hair(cv, { skin: true }), tool = root.querySelector('.tool'), car = root.querySelector('.car'), A = root.querySelector('.from'), B = root.querySelector('.to'); let raf = 0, stop = false, job = null;
-  const path = (dx, dy, mi) => { const w = root.clientWidth, H = root.clientHeight, px = w < 700 ? 64 : 190, py = 92, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = -dy / L, sx = (w / 2 - px) / Math.max(.25, Math.abs(ux)), sy = (H / 2 - py) / Math.max(.25, Math.abs(uy)), s = Math.min(sx, sy), a = [w / 2 - ux * s, H / 2 - uy * s], b = [w / 2 + ux * s, H / 2 + uy * s], n = mi < 8 ? 1 : mi < 25 ? 1.5 : 2, amp = Math.min(w * .2, 88); return { a, b, at: t => { const w2 = Math.PI * 2 * n, k = Math.sin(t * w2) * amp * Math.min(1, t * 5, (1 - t) * 5); t -= .55 * Math.sin(2 * w2 * t) / (2 * w2); return [a[0] + (b[0] - a[0]) * t + uy * k, a[1] + (b[1] - a[1]) * t - ux * k]; } }; };
-  const put = (el, p, a, s = 1) => { el.style.transform = `translate(${p[0]}px,${p[1]}px) rotate(${a}deg) scale(${s})`; }, dir = (P, t) => { const p = P.at(Math.max(0, t - .01)), q = P.at(Math.min(1, t + .01)); return Math.atan2(q[1] - p[1], q[0] - p[0]) * 57.3 + 90; }, tag = (el, p) => { const w = el.offsetWidth, x = Math.max(8, Math.min(root.clientWidth - w - 8, p[0] - w / 2)), y = p[1] > root.clientHeight / 2 ? p[1] + 34 : p[1] - 34 - el.offsetHeight; el.style.transform = `translate(${x}px,${y}px)`; };
-  const frame = t => { raf = 0; if (stop || !job) return; const j = job; j.t0 ||= t; const e = j.now ? 99 : (t - j.t0) / 1000, k = Math.min(1, e / j.c), r = 17; if (h && j.k < 1) { for (let s = j.k; s <= k; s = Math.min(s + .006, s === k ? 9 : k)) h.cut(...j.P.at(s), r); j.k = k; } if (k < 1) { put(tool, j.P.at(k), dir(j.P, k), .8); tool.classList.add('on'); } else tool.classList.remove('on');
-    const m = Math.max(0, Math.min(1, (e - j.c - .1) / j.d)), q = m < .5 ? 2 * m * m : 1 - (2 - 2 * m) ** 2 / 2; car.classList.toggle('on', e > j.c); put(car, j.P.at(q), dir(j.P, q)); if (h) { h.shine = Math.min(e, 6) * .5; h.draw(); } if (m >= 1) { root.classList.add('there'); j.done?.(); job = null; return; } raf = requestAnimationFrame(frame); };
-  const go = (dx, dy, mi, done, now) => { root.classList.remove('there'); h?.size(); const P = path(dx, dy, mi); tag(A, P.a); tag(B, P.b); job = { P, k: 0, c: 1 + Math.min(.5, mi / 80), d: 1.5, done, now: now || calm() }; raf ||= requestAnimationFrame(frame); };
-  if (!h) root.classList.add('flat'); h?.ready.then(() => { h.draw(); });
-  return { go, blank() { h?.draw(); }, busy: () => !!job, end() { stop = true; h?.end(); } };
-}
